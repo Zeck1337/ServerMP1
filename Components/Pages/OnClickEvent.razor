@@ -1,21 +1,46 @@
 ﻿@page "/onclikevent"
 @using ServerMP1.DTOs
+@rendermode InteractiveServer
 
 
 <div class="col-12 p-4 bg-light">
 
-<h3>Product PlayGroud</h3>
+    <h3>Product PlayGroud</h3>
 
-   <div class="row">
-       <div class="col-6 p-4">
+    <div class="row">
+        <div class="col-6 p-4">
+            <p>
+                Exercicio Numero 1, desconto de 10 porcento em todos os produtos da lista
+                <button class="btn btn-primary mb-3" @onclick=ApplyDiscountAll>
+                    aplicar 10%
+                </button>    
+            </p>
 
 
-
-       </div>
+        </div>
 
 
         <div class="col-6 p-4">
+            <p>
+                Exercicio Numero 2, Retorna valor original
+                <button class="btn btn-primary mb-3" @onclick=BackToOriginalPrice>
+                    Aumenta 10%
+                </button>
+            </p>
 
+        </div>
+
+        <div class="col-2 mb-3">
+            <label class="col-form-label">Filtro por categoria</label>
+            <button class="btn-danger" @onclick=ProdutoFavorito>Adicionar Aos favoritos</button>
+            <button class="btn-danger" @onclick=BackToOrignalPriceCategoria>Remover favoritos</button>
+            <select class="form-select" @bind="selectProductFilter">
+                <option value="">Todos</option>
+                @foreach (var p in listProductsDTOs)
+                {
+                    <option value="@p.Name">@p.Name</option>
+                }
+            </select>
 
         </div>
 
@@ -41,7 +66,7 @@
                         <td>@p.Stock</td>
                         <td>@(p.IsActive ? "Yes" : "No")</td>
                         <td>@p.CategoryName</td>
-                      @*   <td>
+                        @*   <td>
                             <button class="btn btn-small btn-primary" @onclick="@(()=>ShowDetails(p))">
                                 Details
                             </button>
@@ -54,7 +79,9 @@
 
         </table>
 
-   </div>
+
+
+    </div>
 </div>
 
 
@@ -115,20 +142,65 @@
 
     // filtro
 
+    private string selectProductFilter = "";
     private string selectCategoryFilter = "";
     // Colecao para filtro
 
 
 
+    private bool descontoAplicado = false;
 
+    private void ApplyDiscountAll()
+    {
+        if (descontoAplicado)
+            return;
+
+        foreach (var p in listProductsDTOs)
+            p.Price = Math.Round(p.Price * 0.9m, 2);
+
+        descontoAplicado = true;
+    }
+
+    private void BackToOriginalPrice()
+    {
+        if (!descontoAplicado)
+            return;
+
+        foreach (var p in listProductsDTOs)
+            p.Price = Math.Round(p.Price / 0.9m, 2);
+
+        descontoAplicado = false;
+    }
+
+    private void AplicarDescontoPorCategoria(){
+        foreach (var p in listProductsDTOs.Where(p => p.CategoryName == selectCategoryFilter))
+            p.Price = Math.Round(p.Price * 0.9m, 2);
+
+    }
+    private void BackToOrignalPriceCategoria()
+    {
+        listProductsDTOs.Clear();
+        ProductsList();
+    }
+    private void ProdutoFavorito(){
+
+        foreach (var p in listProductsDTOs.Where(p => p.Name == selectProductFilter))
+            p.Name = p.Name + "♥";
+
+    }
 
 
     private IEnumerable<ProductDTO> FilterProducts => string.IsNullOrWhiteSpace(selectCategoryFilter) ?
     listProductsDTOs :
     listProductsDTOs.Where(p => p.CategoryName == selectCategoryFilter);
 
+    //ADIOCIONAR AOS FAVORITOS
+
+    private IEnumerable<ProductDTO> FilterProductsByName => string.IsNullOrWhiteSpace(selectProductFilter) ?
+    listProductsDTOs :
+    listProductsDTOs.Where(p => p.Name == selectProductFilter);
+ 
     protected override async Task OnInitializedAsync() => ProductsList();
 
-    private void ShowDetails(ProductDTO product) => selectedProduct = product;
 
 }

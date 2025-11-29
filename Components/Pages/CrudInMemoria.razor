@@ -1,0 +1,176 @@
+﻿@page "/crudinmemoria"
+@rendermode InteractiveServer
+@using System.Reflection
+@using ServerMP1.DTOs
+
+
+<h3>Crudizinho</h3>
+<div class="container mt-4">
+    <h3>Cadastro de Produto</h3>
+
+    <form class="row g-3">
+
+        @foreach (var prop in typeof(ProductDTO)
+        .GetProperties()
+        .Where(p => !ignoreProps.Contains(p.Name)))
+        {
+            var type = prop.PropertyType;
+            var value = prop.GetValue(model);
+
+            <div class="row mb-3 align-items-center">
+                <label class="col-sm-3 col-form-label fw-semibold">@prop.Name</label>
+                <div class="col-sm-9">
+
+                    @switch (prop.Name)
+                    {
+                        // Campo URL
+                        case "UrlImg":
+                            <input type="url"
+                            class="form-control"
+                            placeholder="https://..."
+                            value="@value"
+                            @oninput="@(e => prop.SetValue(model, e.Value?.ToString()))" />
+                            break;
+
+                        default:
+
+                            @switch (type.Name)
+                            {
+                                case "String":
+                                    <input type="text"
+                                    class="form-control"
+                                    value="@value"
+                                    @oninput="@(e => prop.SetValue(model, e.Value?.ToString()))" />
+                                    break;
+
+                                case "Int32":
+                                case "Decimal":
+                                    <input type="number"
+                                    class="form-control"
+                                    value="@value"
+                                    step="0.01"
+                                    @oninput="@(e => prop.SetValue(model, Convert.ChangeType(e.Value, type)))" />
+                                    break;
+
+                                case "Boolean":
+                                    <div class="form-check">
+                                        <input type="checkbox"
+                                        class="form-check-input"
+                                        checked="@(value is true)"
+                                        @onchange="@(e => prop.SetValue(model, Convert.ToBoolean(e.Value)))" />
+                                    </div>
+                                    break;
+
+                                default:
+                                    <input class="form-control"
+                                    value="@value"
+                                    @oninput="@(e => prop.SetValue(model, e.Value?.ToString()))" />
+                                    break;
+                            }
+                            break;
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="text-end mt-4">
+            <button type="button" class="btn btn-success px-4" @onclick="Save">Salvar</button>
+
+        </div>
+    </form>
+</div>
+
+
+@* Produtos cadastrado: *@
+
+
+<div class="row">
+    <div class="col-12 p-4 bg-light">
+        <h3>Products Playground</h3>
+
+        <table class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th>Id</th>
+                    <th>Name</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Category</th>
+                    <th>IsActive</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in listProductsDTOs)
+                {
+                    <tr>
+                        <td>@p.Id</td>
+                        <td>
+                            <input type="text" @bind="p.Name" @bind:event="oninput" class="form-control" />
+                        </td>
+                        <td>
+                            <input type="number" @bind="p.Price" @bind:event="oninput" class="form-control" step="0.01" />
+                        </td>
+                        <td>
+                            <input type="number" @bind="p.Stock" @bind:event="oninput" class="form-control" />
+                        </td>
+                        <td>
+                            <select @bind="p.CategoryName" class="form-select">
+                                <option value="">-- Selecione --</option>
+                                @foreach (var cat in Categories)
+                                {
+                                    <option value="@cat">@cat</option>
+                                }
+                            </select>
+                        </td>
+                        <td>
+                            <input type="checkbox" @bind="p.IsActive" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    // private readonly string[] ignoreProps = { "Id", "Category", "UrlImg" };
+    ProductDTO model = new();
+    private List<ProductDTO> listProductsDTOs = new();
+    private List<string> Categories = new()
+    {
+        "Eletrônico",
+        "Perfume",
+        "Roupas",
+        "Acessórios",
+        "Home Decor"
+    };
+
+    // Propriedades ignoradas no formulário dinâmico
+    string[] ignoreProps = { "Id", "CategoryName", "Categories" };
+    // Propriedades que NÃO viram campo no form
+    // string[] ignoreProps = { "Id", "CategoryName", "Categories" };
+
+
+    //metado salvar
+    private void Save()
+    {
+        // Se for o primeiro item, cria Id incremental
+        model.Id = listProductsDTOs.Count == 0 ? 1 : listProductsDTOs.Max(x => x.Id) + 1;
+
+        listProductsDTOs.Add(new ProductDTO()
+            {
+                Id = model.Id,
+                Name = model.Name,
+                Description = model.Description,
+                UrlImg = model.UrlImg,
+                Price = model.Price,
+                Stock = model.Stock,
+                IsActive = model.IsActive,
+                CategoryName = model.CategoryName
+            });
+
+        // Resetar formulário
+        model = new ProductDTO();
+    }
+  
+}
